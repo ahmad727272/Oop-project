@@ -6,41 +6,47 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.UUID;
 
-class DataStore implements Serializable {
-
-    ArrayList<Donor> donors = new ArrayList<>();
-    ArrayList<BloodRequest> requests = new ArrayList<>();
-    ArrayList<DonationRecord> records = new ArrayList<>();
-
-    public static DataStore load() {
-
-        try {
-            ObjectInputStream in =
-                    new ObjectInputStream(
-                            new FileInputStream("bloodbank.dat"));
-
-            DataStore data = (DataStore) in.readObject();
-            in.close();
-
-            return data;
-
-        } catch (Exception e) {
-            return new DataStore();
-        }
+class BloodRequest implements Serializable {
+    private String id;
+    private String receiver;
+    private String bloodGroup;
+    private int units;
+    private String hospital;
+    private String phone;
+    private String status;
+    public BloodRequest(String id, String receiver,
+                        String bloodGroup, int units,
+                        String hospital, String phone) {
+        this.id = id;
+        this.receiver = receiver;
+        this.bloodGroup = bloodGroup;
+        this.units = units;
+        this.hospital = hospital;
+        this.phone = phone;
+        this.status = "Pending";
     }
-
-    public void save() {
-
-        try {
-            ObjectOutputStream out =
-                    new ObjectOutputStream(
-                            new FileOutputStream("bloodbank.dat"));
-
-            out.writeObject(this);
-            out.close();
-
-        } catch (IOException e) {
-            System.out.println(e.getMessage());
-        }
+    public String getId() {
+        return id;
+    }
+    public String getReceiver() {
+        return receiver;
+    }
+    public String getBloodGroup() {
+        return bloodGroup;
+    }
+    public int getUnits() {
+        return units;
+    }
+    public String getHospital() {
+        return hospital;
+    }
+    public String getPhone() {
+        return phone;
+    }
+    public String getStatus() {
+        return status;
+    }
+    public void setStatus(String status) {
+        this.status = status;
     }
 }
