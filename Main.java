@@ -6,47 +6,101 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.UUID;
 
-class BloodRequest implements Serializable {
-    private String id;
-    private String receiver;
-    private String bloodGroup;
-    private int units;
-    private String hospital;
-    private String phone;
-    private String status;
-    public BloodRequest(String id, String receiver,
-                        String bloodGroup, int units,
-                        String hospital, String phone) {
-        this.id = id;
-        this.receiver = receiver;
-        this.bloodGroup = bloodGroup;
-        this.units = units;
-        this.hospital = hospital;
-        this.phone = phone;
-        this.status = "Pending";
+class BloodBankService {
+
+    private DataStore data = DataStore.load();
+
+    public ArrayList<Donor> getDonors() {
+        return data.donors;
     }
-    public String getId() {
-        return id;
+
+    public ArrayList<BloodRequest> getRequests() {
+        return data.requests;
     }
-    public String getReceiver() {
-        return receiver;
+
+    public ArrayList<DonationRecord> getRecords() {
+        return data.records;
     }
-    public String getBloodGroup() {
-        return bloodGroup;
+
+    public void addDonor(Donor donor) {
+        data.donors.add(donor);
+        data.save();
     }
-    public int getUnits() {
-        return units;
+
+    public void deleteDonor(String id) {
+
+        data.donors.removeIf(
+                d -> d.getId().equals(id));
+
+        data.save();
     }
-    public String getHospital() {
-        return hospital;
+
+    public ArrayList<Donor> searchDonors(String group) {
+
+        ArrayList<Donor> result = new ArrayList<>();
+
+        for (Donor d : data.donors) {
+
+            if (d.isAvailable() &&
+                    (group.equals("All") ||
+                            d.getBloodGroup().equals(group))) {
+
+                result.add(d);
+            }
+        }
+
+        return result;
     }
-    public String getPhone() {
-        return phone;
+
+    public void addRequest(BloodRequest request) {
+        data.requests.add(request);
+        data.save();
     }
-    public String getStatus() {
-        return status;
-    }
-    public void setStatus(String status) {
-        this.status = status;
+
+    public void fulfillRequest(String requestId,
+                               String donorId) {
+
+        BloodRequest selected = null;
+        Donor donor = null;
+
+        for (BloodRequest r : data.requests) {
+            if (r.getId().equals(requestId)) {
+                selected = r;
+                break;
+            }
+        }
+
+        for (Donor d : data.donors) {
+            if (d.getId().equals(donorId)) {
+                donor = d;
+                break;
+            }
+        }
+
+        if (selected == null || donor == null)
+            throw new IllegalArgumentException("Record not found.");
+
+        if (!selected.getStatus().equals("Pending"))
+            throw new IllegalArgumentException("Request already fulfilled.");
+
+        if (!donor.isAvailable())
+            throw new IllegalArgumentException("Donor not available.");
+
+        if (!donor.getBloodGroup().equals(selected.getBloodGroup()))
+            throw new IllegalArgumentException("Blood group mismatch.");
+
+        selected.setStatus("Fulfilled");
+        donor.setAvailable(false);
+
+        data.records.add(
+                new DonationRecord(
+                        donor.getName(),
+                        donor.getBloodGroup(),
+                        selected.getReceiver(),
+                        selected.getUnits()
+                )
+        );
+
+        data.save();
     }
 }
